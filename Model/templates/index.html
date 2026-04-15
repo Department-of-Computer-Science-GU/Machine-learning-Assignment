@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Spam Link Detector</title>
+    <style>
+        body { 
+            font-family: system-ui, sans-serif; 
+            max-width: 600px; 
+            margin: 50px auto; 
+            padding: 20px; 
+            background-color: #f4f4f9;
+        }
+        .container { 
+            background: white; 
+            border: 1px solid #ddd; 
+            padding: 30px; 
+            border-radius: 8px; 
+            box-shadow: 0 4px 10px rgba(0,0,0,0.1); 
+        }
+        input[type="text"] { 
+            width: 100%; 
+            padding: 12px; 
+            margin: 15px 0; 
+            border: 1px solid #ccc; 
+            border-radius: 4px; 
+            box-sizing: border-box; 
+            font-size: 16px;
+        }
+        
+        /* New Flex container for buttons to sit side-by-side */
+        .button-group {
+            display: flex;
+            gap: 10px; /* Space between buttons */
+            width: 100%;
+        }
+
+        button { 
+            background-color: #0056b3; 
+            color: white; 
+            padding: 12px 15px; 
+            border: none; 
+            border-radius: 4px; 
+            cursor: pointer; 
+            flex: 1; /* Makes buttons share the width equally */
+            font-size: 16px; 
+            font-weight: bold;
+            transition: background-color 0.2s ease;
+        }
+        button:hover { 
+            background-color: #004494; 
+        }
+
+        /* Styling for the new secondary clear button */
+        .btn-secondary {
+            background-color: #6c757d;
+        }
+        .btn-secondary:hover {
+            background-color: #5a6268;
+        }
+
+        #result { 
+            margin-top: 20px; 
+            padding: 15px; 
+            border-radius: 4px; 
+            display: none; 
+            font-weight: bold; 
+            text-align: center; 
+            font-size: 18px; 
+            transition: all 0.3s ease;
+        }
+        .spam { background-color: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; }
+        .safe { background-color: #d4edda; color: #155724; border: 1px solid #c3e6cb; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>Spam Link Detector</h2>
+    <p>Enter a URL below to check if it's a phishing/spam link.</p>
+    
+    <input type="text" id="linkInput" placeholder="e.g., http://suspicious-link.com" required oninput="clearResult()">
+    
+    <div class="button-group">
+        <button onclick="checkLink()">Analyze Link</button>
+        <button onclick="resetForm()" class="btn-secondary">Check Another</button>
+    </div>
+
+    <div id="result"></div>
+</div>
+
+<script>
+    const linkInput = document.getElementById('linkInput');
+    const resultDiv = document.getElementById('result');
+
+    // Allow pressing "Enter" on the keyboard to trigger the check
+    linkInput.addEventListener("keypress", function(event) {
+        if (event.key === "Enter") {
+            event.preventDefault();
+            checkLink();
+        }
+    });
+
+    // Function to hide the result box when typing a new URL
+    function clearResult() {
+        resultDiv.style.display = 'none';
+        resultDiv.className = '';
+        resultDiv.innerText = '';
+    }
+
+    // New Function to fully clear the form and focus the input for the next link
+    function resetForm() {
+        linkInput.value = ''; // Clears the text field
+        clearResult();        // Clears the result box
+        linkInput.focus();    // Puts the typing cursor back in the box
+    }
+
+    async function checkLink() {
+        const link = linkInput.value;
+        
+        if (!link) {
+            alert("Please enter a link.");
+            return;
+        }
+
+        resultDiv.style.display = 'block';
+        resultDiv.innerText = 'Analyzing...';
+        resultDiv.className = '';
+
+        try {
+            const response = await fetch('/predict', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ link: link })
+            });
+            
+            const data = await response.json();
+            
+            if (data.is_spam) {
+                resultDiv.innerText = `⚠️ Warning: Spam/Phishing Detected! (${data.confidence}% confidence)`;
+                resultDiv.className = 'spam';
+            } else {
+                resultDiv.innerText = `✅ Looks Safe (${data.confidence}% confidence)`;
+                resultDiv.className = 'safe';
+            }
+        } catch (error) {
+            resultDiv.innerText = 'An error occurred while communicating with the server.';
+            resultDiv.className = 'spam';
+        }
+    }
+</script>
+
+</body>
+</html>
